@@ -2,10 +2,30 @@ import { User } from "../model/User.js";
 import jwt from "jsonwebtoken";
 import TryCatch from "../middlewares/trycatch.js";
 import { AuthenticateRequest } from "../middlewares/isAuth.js";
+import { oauth2Client } from "../config/googleConfig.js";
+import axios from "axios";
 
 export const loginUser = TryCatch(async (req, res) => {
 
-    const { email, name, picture } = req.body;
+    const { code } = req.body;
+    if (!code) {
+        return res.status(400).json({ message: "Code is required" });
+    }
+
+    const googleRes = await oauth2Client.getToken(code);
+    oauth2Client.setCredentials(googleRes.tokens);
+
+    // const googleUser=await oauth2Client.request({
+    //     url:"https://www.googleapis.com/oauth2/v1/userinfo",
+    //     params:{
+    //         alt:"json"
+    //     }
+    // })
+
+
+    const userRes = await axios.get(`https://www.googleapis.com/oauth2/v1/userinfo?alt=json&access_token=${googleRes.tokens.access_token}`)
+
+    const { email, name, picture } = userRes.data;
     if (!name || !email || !picture) {
         return res.status(400).json({ message: "All fields are required" });
     }
